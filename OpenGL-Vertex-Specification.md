@@ -113,16 +113,77 @@ Two ways to use buffer objects as the source for vertex data:
     
         **Caution:Nothing! Changing the GL_ARRAY_BUFFER binding changes nothing about vertex attribute 0. Only calls to glVertexAttribPointer can do that.**
 
-2. The combined format method.
-
-
 * Advantage:
     1. VBO combine the DisplayList(Fast,but need re-comile after vertex change) and VertexArray(support variable Vertex data,but too much function call).
     2. VBO is a server's buffer,you can delete vertex data in client's memory after allocating and initlizing by glBufferData method.Furthermore,You can use glMapBuffer clone it from server's buffer to client memory,make some changes.
 * Disadvantage:
-    1. Its efficiency is still little lower than DisplayList because you need to call the function glVertexPointer in every frame.Therefore,we have VAO. 
+    1. Its efficiency is still little lower than DisplayList because you need to call the function `glVertexPointer` in every frame.Therefore,we have VAO. 
 
 ## Vertex Array Objet(VAO is Best)
+ A Vertex Array Object (VAO) is an OpenGL Object that stores all of the state needed to supply vertex data (with one minor exception noted below).
+
+ It stores the format of the vertex data as well as the Buffer Objects providing the vertex data arrays. **Note that VAOs do not copy, freeze or store the contents of the referenced buffers** - if you change any of the data in the buffers referenced by an existing VAO, those changes will be seen by users of the VAO.
+
+As OpenGL Objects, VAOs have **the usual creation, destruction, and binding functions: glGenVertexArrays, glDeleteVertexArrays, and glBindVertexArray.** The latter is different, in that there is no "target" parameter; there is only one target for VAOs, and glBindVertexArray binds to that target.
+
+Vertex attributes are numbered from 0 to **GL_MAX_VERTEX_ATTRIBS** - 1. Each attribute can be enabled or disabled for array access. **When an attribute's array access is disabled, any reads of that attribute by the vertex shader will produce a constant value** instead of a value pulled from an array.
+
+A newly-created **VAO has array access disabled for all attributes.** Array access is enabled by binding the VAO in question and calling:
+        
+```c++
+void glEnableVertexAttribArray(GLuint index​);
+```
+
+Caution:
+1. The compatibility OpenGL profile makes VAO object 0 a default object. The core OpenGL profile makes VAO object 0 not an object at all. So if VAO 0 is bound in the core profile, you should not call any function that modifies VAO state. This includes binding the `GL_ELEMENT_ARRAY_BUFFER` with `glBindBuffer`.
+
+
+VAO Abstract Data Structure
+```C++
+    struct VertexAttribute  
+    {  
+        bool bIsEnabled = GL_FALSE;  
+        int iSize = 4; //This is the number of elements in this attribute, 1-4.  
+        unsigned int iStride = 0;  
+        VertexAttribType eType = GL_FLOAT;  
+        bool bIsNormalized = GL_FALSE;  
+        bool bIsIntegral = GL_FALSE;  
+        void * pBufferObjectOffset = 0;  
+        BufferObject * pBufferObj = 0;  
+    };  
+    
+    struct VertexArrayObject  
+    {  
+        BufferObject *pElementArrayBufferObject = NULL;  
+        VertexAttribute attributes[GL_MAX_VERTEX_ATTRIB];  
+    }  
+```
+So Don't unbind `GL_ELEMENT_ARRAY_BUFFER` before unbind VAO.
+
+1. Prepare Process
+```C++
+// 1. bind Vertex Array Object
+glBindVertexArray(VAO);
+// 2. copy our vertices array in a vertex buffer for OpenGL to use
+glBindBuffer(GL_ARRAY_BUFFER, VBO);
+glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+// 3. copy our index array in a element buffer for OpenGL to use
+glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+// 4. then set the vertex attributes pointers
+glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+glEnableVertexAttribArray(0);  
+```
+
+2. Draw Process
+```C++
+glUseProgram(shaderProgram);
+glBindVertexArray(VAO);
+glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0)
+glBindVertexArray(0);
+```
+
+Summary:VAO and VBO are the ways to optimize the effiency of transfering Vertex Data.VBO balance the the effiency of transfering vertex data and the supporting of variable vertex data.Furthermore VAO **stores the state of drawing **to simplify the draw process and decrease the function calls.
 
 
 ## Reference :+1:
