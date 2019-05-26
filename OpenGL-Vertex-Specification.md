@@ -156,7 +156,7 @@ VAO Abstract Data Structure
     {  
         BufferObject *pElementArrayBufferObject = NULL;  
         VertexAttribute attributes[GL_MAX_VERTEX_ATTRIB];  
-    }  
+    }
 ```
 So Don't unbind `GL_ELEMENT_ARRAY_BUFFER` before unbind VAO.
 
